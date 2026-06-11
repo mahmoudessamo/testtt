@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Expo Phaser WebView Game",
+    "slug": "expo-phaser-webview-game",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0f1024"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lussa.placeholder"
+    },
+    "android": {
+      "edgeToEdgeEnabled": true,
+      "package": "com.lussa.placeholder"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
