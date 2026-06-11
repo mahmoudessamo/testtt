@@ -10,6 +10,13 @@ class GameScene extends Phaser.Scene {
     if (this.levelIdx > LEVELS.length) this.levelIdx = LEVELS.length;
   }
 
+  // Count how many tappable interactions a level has (for a solvability guard).
+  countInteractions(spec) {
+    const pins = (spec.pins || []).length;
+    const funnelPins = (spec.funnels || []).filter(f => f.pin).length;
+    return pins + funnelPins;
+  }
+
   create() {
     this.save = loadSave();
     const w = this.scale.width, h = this.scale.height;
@@ -42,8 +49,40 @@ class GameScene extends Phaser.Scene {
   drawBg() {
     const w = this.scale.width, h = this.scale.height;
     const g = this.add.graphics();
-    g.fillGradientStyle(C.bgGrad, C.bgGrad, C.bg, C.bg, 1);
+    g.fillGradientStyle(C.bgTop, C.bgTop, C.bg, C.bg, 1);
     g.fillRect(0, 0, w, h);
+
+    // Subtle vignette corners
+    const vig = this.add.graphics();
+    vig.fillStyle(0x000000, 0.25);
+    vig.fillRect(0, 0, w, 40);
+    vig.fillRect(0, h - 40, w, 40);
+
+    // Floating ambient dust particles
+    this.dust = [];
+    for (let i = 0; i < 18; i++) {
+      const d = this.add.circle(
+        Phaser.Math.Between(0, w), Phaser.Math.Between(0, h),
+        Phaser.Math.FloatBetween(1, 2.5), 0x6a8bd4, Phaser.Math.FloatBetween(0.1, 0.3)
+      );
+      d.driftX = Phaser.Math.FloatBetween(-6, 6);
+      d.driftY = Phaser.Math.FloatBetween(-14, -5);
+      this.dust.push(d);
+    }
+  }
+
+  pinPuff(x, y) {
+    for (let i = 0; i < 6; i++) {
+      const p = this.add.circle(x, y, Phaser.Math.Between(2, 4), 0xfff4c0, 0.8);
+      const ang = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      this.tweens.add({
+        targets: p,
+        x: x + Math.cos(ang) * Phaser.Math.Between(14, 30),
+        y: y + Math.sin(ang) * Phaser.Math.Between(14, 30),
+        alpha: 0, scale: 0.2, duration: 350,
+        onComplete: () => p.destroy(),
+      });
+    }
   }
 
   drawTopBar() {
@@ -102,17 +141,44 @@ class GameScene extends Phaser.Scene {
   buildBoard() {
     const bx = this.boardX, by = this.boardY, bw = this.boardW, bh = this.boardH;
 
-    // Metallic board frame
-    const frameShadow = this.add.rectangle(bx + bw / 2 + 3, by + bh / 2 + 4, bw + 16, bh + 16, 0x000000, 0.35);
-    const frame = this.add.rectangle(bx + bw / 2, by + bh / 2, bw + 12, bh + 12, C.board);
-    frame.setStrokeStyle(4, C.boardLight);
-    const inner = this.add.rectangle(bx + bw / 2, by + bh / 2, bw, bh, C.boardEdge, 0.4);
+    // Outer glow halo behind board
+    const halo = this.add.rectangle(bx + bw / 2, by + bh / 2, bw + 30, bh + 30, C.boardGlow, 0.2);
 
-    // Side pipes (silver vertical channels)
+    // Metallic board frame (layered for depth)
+    const frameShadow = this.add.rectangle(bx + bw / 2 + 3, by + bh / 2 + 5, bw + 18, bh + 18, 0x000000, 0.4);
+    const frame = this.add.rectangle(bx + bw / 2, by + bh / 2, bw + 14, bh + 14, C.board);
+    frame.setStrokeStyle(4, C.boardLight);
+    // Inner bevel highlight
+    const bevel = this.add.rectangle(bx + bw / 2, by + bh / 2, bw + 6, bh + 6, 0x000000, 0);
+    bevel.setStrokeStyle(2, 0xffffff, 0.12);
+    const inner = this.add.rectangle(bx + bw / 2, by + bh / 2, bw, bh, C.boardEdge, 0.45);
+
+    // Faint inner grid texture
+    const gridG = this.add.graphics();
+    gridG.lineStyle(1, 0x2a3a60, 0.25);
+    for (let gx = bx + 30; gx < bx + bw; gx += 36) {
+      gridG.lineBetween(gx, by, gx, by + bh);
+    }
+    for (let gy = by + 30; gy < by + bh; gy += 36) {
+      gridG.lineBetween(bx, gy, bx + bw, gy);
+    }
+
+    // Corner bolts (decorative rivets)
+    const boltC = [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]];
+    boltC.forEach(([cx, cy]) => {
+      const b = this.add.circle(cx, cy, 6, C.pipeShade);
+      b.setStrokeStyle(1.5, C.pipeDark);
+      this.add.circle(cx - 1.5, cy - 1.5, 2, 0xffffff, 0.5);
+    });
+
+    // Side pipes (silver vertical channels with highlight)
     const pipeG = this.add.graphics();
+    pipeG.fillStyle(C.pipeDark, 1);
+    pipeG.fillRect(bx - 5, by, 7, bh);
+    pipeG.fillRect(bx + bw - 2, by, 7, bh);
     pipeG.fillStyle(C.pipe, 1);
-    pipeG.fillRect(bx - 4, by, 6, bh);
-    pipeG.fillRect(bx + bw - 2, by, 6, bh);
+    pipeG.fillRect(bx - 4, by, 3, bh);
+    pipeG.fillRect(bx + bw - 1, by, 3, bh);
 
     // Physics world bounds inside board (only side walls + floor catch)
     this.physics.world.setBounds(bx - 30, by - 80, bw + 60, this.H - by + 200);
@@ -123,12 +189,12 @@ class GameScene extends Phaser.Scene {
     this.physics.add.existing(this.leftWall, true);
     this.physics.add.existing(this.rightWall, true);
 
-    // Funnels
+    // Funnels (some are pin-gated removable deflectors)
     this.funnels = [];
     (this.spec.funnels || []).forEach(f => {
       const p = this.norm(f.x, f.y);
       const len = f.len * bw;
-      const fn = new Funnel(this, p.x, p.y, f.dir, len);
+      const fn = new Funnel(this, p.x, p.y, f.dir, len, { pin: !!f.pin });
       this.funnels.push(fn);
     });
 
@@ -200,25 +266,47 @@ class GameScene extends Phaser.Scene {
     if (this.ended) return;
     if (pin.pulled || pin.animating) return;
     const ok = pin.pull();
-    if (ok) {
-      this.pulls++;
-      this.pullText.setText(`Pin pulls: ${this.pulls}  (best in ${this.spec.minPulls})`);
-      this.released = true;
-      // Hero gets worried if hazards are now moving
-      const hazardLoose = this.particles.some(p => !p.dead && p.type !== 'water' && p.gfx.body && p.gfx.body.velocity.y > 50);
-      if (hazardLoose) this.hero.setMood('worried');
-    }
+    if (ok) this.afterPull();
+  }
+
+  tryPullFunnel(fn) {
+    if (this.ended) return;
+    if (fn.removed || fn.animating) return;
+    const ok = fn.pull();
+    if (ok) this.afterPull();
+  }
+
+  afterPull() {
+    this.pulls++;
+    this.pullText.setText(`Pin pulls: ${this.pulls}  (best in ${this.spec.minPulls})`);
+    this.released = true;
+    // Hero gets worried if hazards are now moving
+    const hazardLoose = this.particles.some(p => !p.dead && p.type !== 'water' && p.gfx.body && p.gfx.body.velocity.y > 50);
+    if (hazardLoose) this.hero.setMood('worried');
   }
 
   spawnSplash(x, y, color) {
-    for (let i = 0; i < 8; i++) {
-      const d = this.add.circle(x, y, Phaser.Math.Between(3, 6), color, 0.9);
+    // Expanding ring shockwave
+    const ring = this.add.circle(x, y, 4, color, 0);
+    ring.setStrokeStyle(3, color, 0.8);
+    this.tweens.add({
+      targets: ring, radius: 32, alpha: 0, duration: 400,
+      onUpdate: () => ring.setRadius ? null : null,
+      onComplete: () => ring.destroy(),
+    });
+    this.tweens.add({ targets: ring, scale: 4, alpha: 0, duration: 400, onComplete: () => ring.destroy() });
+
+    // Droplet burst
+    for (let i = 0; i < 11; i++) {
+      const d = this.add.circle(x, y, Phaser.Math.Between(3, 6), color, 0.95);
       const ang = Phaser.Math.FloatBetween(-Math.PI, 0);
+      const dist = Phaser.Math.Between(24, 58);
       this.tweens.add({
         targets: d,
-        x: x + Math.cos(ang) * Phaser.Math.Between(20, 50),
-        y: y + Math.sin(ang) * Phaser.Math.Between(20, 50),
-        alpha: 0, scale: 0.2, duration: 450,
+        x: x + Math.cos(ang) * dist,
+        y: y + Math.sin(ang) * dist,
+        alpha: 0, scale: 0.15, duration: Phaser.Math.Between(350, 520),
+        ease: 'Quad.easeOut',
         onComplete: () => d.destroy(),
       });
     }
@@ -288,6 +376,16 @@ class GameScene extends Phaser.Scene {
   update(time, delta) {
     const dt = delta / 1000;
     if (this.hero) this.hero.update(dt);
+
+    // Drift ambient dust
+    if (this.dust) {
+      const w = this.scale.width, h = this.scale.height;
+      this.dust.forEach(d => {
+        d.x += d.driftX * dt; d.y += d.driftY * dt;
+        if (d.y < -5) { d.y = h + 5; d.x = Phaser.Math.Between(0, w); }
+        if (d.x < -5) d.x = w + 5; else if (d.x > w + 5) d.x = -5;
+      });
+    }
 
     // Release gravity once a pin is pulled (held until first pull)
     this.particles.forEach(p => {

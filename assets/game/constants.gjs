@@ -3,42 +3,49 @@
 // ════════════════════════════════════════════════════════════════════════
 
 const C = {
-  bg: 0x0d1530,
-  bgGrad: 0x162347,
+  bg: 0x0a1028,
+  bgGrad: 0x18305c,
+  bgTop: 0x1e3d72,
   board: 0x2b3656,
-  boardLight: 0x3d4a70,
+  boardLight: 0x4a5a88,
   boardEdge: 0x1a2138,
-  pipe: 0xc8cdda,
-  pipeShade: 0x8d94a8,
+  boardGlow: 0x3a5a9a,
+  pipe: 0xe2e7f2,
+  pipeShade: 0x9ba2b8,
   pipeDark: 0x5a6178,
-  pinBody: 0xd8dde8,
-  pinBodyShade: 0xa3aabb,
-  pinHandle: 0xffc843,
-  pinHandleShade: 0xd49a1e,
-  water: 0x3ba7ff,
-  waterLight: 0x9bd6ff,
+  pinBody: 0xeef1f8,
+  pinBodyShade: 0xb3bacc,
+  pinHandle: 0xffd64f,
+  pinHandleShade: 0xe09a1e,
+  water: 0x35b6ff,
+  waterLight: 0xb3e6ff,
+  waterDeep: 0x1878d6,
   lava: 0xff5320,
-  lavaLight: 0xffc24d,
+  lavaLight: 0xffd44d,
+  lavaDeep: 0xc62a0a,
   poison: 0x4eff7a,
   poisonLight: 0xc6ffb0,
+  poisonDeep: 0x1ea84a,
   text: 0xf5f6ff,
   panel: 0x1c2a52,
   panelLight: 0x2a3c6e,
-  gold: 0xffc843,
+  panelGlow: 0x3a5a9a,
+  gold: 0xffd64f,
   green: 0x4eff7a,
   red: 0xff5b6e,
-  blue: 0x3ba7ff,
+  blue: 0x35b6ff,
+  star: 0x9bb4ff,
 };
 
 const HEX = {
-  bg: '#0d1530',
+  bg: '#0a1028',
   text: '#f5f6ff',
   muted: '#9aa6d4',
-  gold: '#ffc843',
+  gold: '#ffd64f',
   green: '#4eff7a',
   red: '#ff5b6e',
-  blue: '#3ba7ff',
-  water: '#3ba7ff',
+  blue: '#35b6ff',
+  water: '#35b6ff',
   lava: '#ff5320',
   poison: '#4eff7a',
   panel: '#1c2a52',
@@ -91,35 +98,37 @@ function buildLevels() {
     pins: [{ x: 0.5, y: 0.55, orient: 'h' }],
     funnels: [], drains: [] });
 
+  // Level 2: water rests on a slanted bar; the bar itself IS the pin —
+  // tap it to remove it so the drops fall straight to the hero.
   lvl({ goal: 2, minPulls: 1,
-    emitters: [{ x: 0.35, type: 'water', count: 3 }],
-    pins: [{ x: 0.35, y: 0.5, orient: 'h' }],
-    funnels: [{ x: 0.45, y: 0.68, dir: 'right', len: 0.3 }], drains: [] });
+    emitters: [{ x: 0.5, type: 'water', count: 3 }],
+    pins: [],
+    funnels: [{ x: 0.5, y: 0.5, dir: 'right', len: 0.34, pin: true }], drains: [] });
 
   lvl({ goal: 3, minPulls: 2,
     emitters: [{ x: 0.3, type: 'water', count: 2 }, { x: 0.7, type: 'water', count: 2 }],
     pins: [{ x: 0.3, y: 0.5, orient: 'h' }, { x: 0.7, y: 0.5, orient: 'h' }],
-    funnels: [{ x: 0.35, y: 0.66, dir: 'right', len: 0.2 }, { x: 0.65, y: 0.66, dir: 'left', len: 0.2 }], drains: [] });
+    funnels: [], drains: [] });
 
-  lvl({ goal: 3, minPulls: 1,
+  lvl({ goal: 3, minPulls: 2,
     emitters: [{ x: 0.5, type: 'water', count: 4 }],
     pins: [{ x: 0.5, y: 0.45, orient: 'h' }],
-    funnels: [{ x: 0.3, y: 0.62, dir: 'right', len: 0.4 }], drains: [] });
+    funnels: [{ x: 0.5, y: 0.65, dir: 'right', len: 0.34, pin: true }], drains: [] });
 
   lvl({ goal: 3, minPulls: 2,
-    emitters: [{ x: 0.25, type: 'water', count: 3 }],
-    pins: [{ x: 0.25, y: 0.4, orient: 'h' }, { x: 0.55, y: 0.6, orient: 'h' }],
-    funnels: [{ x: 0.35, y: 0.52, dir: 'right', len: 0.3 }], drains: [] });
+    emitters: [{ x: 0.3, type: 'water', count: 3 }],
+    pins: [{ x: 0.3, y: 0.4, orient: 'h' }],
+    funnels: [{ x: 0.45, y: 0.6, dir: 'right', len: 0.34, pin: true }], drains: [] });
 
   lvl({ goal: 3, minPulls: 2,
     emitters: [{ x: 0.5, type: 'water', count: 4 }],
-    pins: [{ x: 0.4, y: 0.4, orient: 'v' }, { x: 0.5, y: 0.6, orient: 'h' }],
-    funnels: [{ x: 0.45, y: 0.72, dir: 'left', len: 0.2 }], drains: [] });
+    pins: [{ x: 0.5, y: 0.4, orient: 'h' }],
+    funnels: [{ x: 0.5, y: 0.62, dir: 'left', len: 0.3, pin: true }], drains: [] });
 
   lvl({ goal: 4, minPulls: 2,
     emitters: [{ x: 0.3, type: 'water', count: 3 }, { x: 0.7, type: 'water', count: 3 }],
     pins: [{ x: 0.3, y: 0.45, orient: 'h' }, { x: 0.7, y: 0.45, orient: 'h' }],
-    funnels: [{ x: 0.4, y: 0.62, dir: 'right', len: 0.2 }, { x: 0.6, y: 0.62, dir: 'left', len: 0.2 }], drains: [] });
+    funnels: [], drains: [] });
 
   lvl({ goal: 4, minPulls: 3,
     emitters: [{ x: 0.5, type: 'water', count: 5 }],

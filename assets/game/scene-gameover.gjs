@@ -12,10 +12,21 @@ class GameOverScene extends Phaser.Scene {
     const d = this.data2;
     this.save = loadSave();
 
-    // Dim bg
+    // Dim bg with gradient
     const g = this.add.graphics();
-    g.fillGradientStyle(C.bgGrad, C.bgGrad, C.bg, C.bg, 1);
+    g.fillGradientStyle(C.bgTop, C.bgTop, C.bg, C.bg, 1);
     g.fillRect(0, 0, w, h);
+
+    // Ambient twinkle stars
+    this.stars = [];
+    for (let i = 0; i < 24; i++) {
+      const s = this.add.circle(
+        Phaser.Math.Between(0, w), Phaser.Math.Between(0, h),
+        Phaser.Math.FloatBetween(0.8, 2), C.star, Phaser.Math.FloatBetween(0.2, 0.6)
+      );
+      s.twT = Math.random() * 6.28;
+      this.stars.push(s);
+    }
 
     if (d.result === 'win') this.buildWin(d);
     else this.buildLose(d);
@@ -99,6 +110,16 @@ class GameOverScene extends Phaser.Scene {
       SFX.click();
       this.scene.start('MenuScene');
     });
+  }
+
+  update(time, delta) {
+    if (this.stars) {
+      const dt = delta / 1000;
+      this.stars.forEach(s => {
+        s.twT += dt * 2.5;
+        s.setAlpha(0.2 + Math.abs(Math.sin(s.twT)) * 0.4);
+      });
+    }
   }
 
   makeBtn(x, y, bw, bh, label, color, txtColor, cb) {

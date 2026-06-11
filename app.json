@@ -9,14 +9,16 @@
       "resizeMode": "contain",
       "backgroundColor": "#0f1024"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.lussa.placeholder"
+      "bundleIdentifier": "com.lussa.pinpullpanicphysicsrescu225"
     },
     "android": {
       "edgeToEdgeEnabled": true,
-      "package": "com.lussa.placeholder"
+      "package": "com.lussa.pinpullpanicphysicsrescu225"
     },
     "web": {
       "bundler": "metro"
